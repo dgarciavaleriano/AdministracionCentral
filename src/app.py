@@ -17,6 +17,7 @@ from api.routers import chat
 from fastapi.exceptions import RequestValidationError
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 
 from config.settings import settings
 
@@ -41,6 +42,3 @@ app.include_router(health.router, prefix="/health",
 
 app.include_router(documents.router, prefix="/documents",
                    tags=["documents"])
-
-app.include_router(chat.router, prefix="/chat",
-                   tags=["chat"])

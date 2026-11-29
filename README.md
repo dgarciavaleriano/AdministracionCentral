@@ -46,7 +46,18 @@ uv run python -m alembic upgrade head
 - Una tabla nueva hay que importarla en `src/storage/entities/__init__.py`. Si no, Alembic no la ve.
 - Revisa siempre el fichero generado: si renombras una columna, Alembic lo entiende como borrar una y crear otra, y se pierden los datos. En ese caso, cámbialo a mano por `op.alter_column(..., new_column_name=...)`.
 - Para deshacer la última migración: `uv run python -m alembic downgrade -1`.
-- Si `upgrade` dice *Can't locate revision*, tu base tiene aplicada una migración que no está en tu rama. Bórrala con `docker compose down -v` y vuelve a levantarla y migrar.
+- Si `upgrade` dice *Can't locate revision*, tu base tiene aplicada una migración que no está en tu rama. Recupera primero el historial correspondiente. No uses `stamp head`: solo cambia la revisión registrada, no actualiza las tablas.
+- Si la base local viene del esquema antiguo y **sus datos son prescindibles**, puedes recrear únicamente `administracion` (sin borrar el volumen ni otras bases). Detén antes la API y cualquier conexión a esa base; ejecuta los comandos uno a uno y continúa solo si el anterior termina correctamente:
+
+  ```powershell
+  docker compose up -d --wait db
+  docker compose exec -T db dropdb -U app administracion
+  docker compose exec -T db createdb -U app administracion
+  uv run python -m alembic upgrade head
+  uv run python -m alembic check
+  ```
+
+  **Esto borra todos los datos de `administracion`.** Si necesitas conservarlos, haz una copia y prepara una migración del esquema antiguo antes de continuar.
 - La CI falla si cambias una tabla y no subes su migración.
 
 ## Configuración

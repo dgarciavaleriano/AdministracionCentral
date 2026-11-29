@@ -36,6 +36,22 @@ Planes de suscripción y sus límites de uso.
 | `plan_id` | UUID | Plan del usuario (`plans.id`). Opcional mientras no haya planes creados |
 | `created_at`, `updated_at` | fecha y hora | Los pone la base de datos |
 
+### `documents`
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | UUID | Clave primaria |
+| `user_id` | UUID | Usuario propietario; borrar el usuario borra sus documentos |
+| `file_name` | texto | Obligatorio |
+| `file_content` | binario | Obligatorio |
+| `file_path`, `fecha_boe` | texto | Opcionales |
+| `tipo` | texto | Opcional; SQLAlchemy asigna `BOE` a documentos nuevos |
+| `tamaño` | texto | Opcional; SQLAlchemy asigna `Desconocido` a documentos nuevos |
+| `estado` | texto | Opcional; SQLAlchemy asigna `Pendiente` a documentos nuevos |
+| `created_at`, `updated_at`, `uploaded_at` | fecha y hora | Los pone la base de datos |
+
+La migración añade los metadatos sin borrar documentos existentes; sus nuevos campos quedan a `NULL`. Los valores por defecto se aplican al insertar con SQLAlchemy, no en PostgreSQL.
+
 ## Decisiones
 
 | Decisión | Motivo |
