@@ -5,9 +5,9 @@ from api.schema.document import DocumentResponse, DocumentRequest, DocumentSumma
 
 from sqlalchemy.orm import Session
 # Asume que tienes una dependencia get_db configurada
-from src.storage.connectors.db import get_db 
-from src.api.controllers import documents as doc_controller
-from src.api.schema.document import SyncBOEResponse
+from storage.connectors.db import get_db 
+from api.controllers import documents as doc_controller
+from api.schema.document import SyncBOEResponse
 
 router: APIRouter = APIRouter()
 

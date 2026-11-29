@@ -3,37 +3,34 @@
   "tasks": [
     {
       "label": "Full Execute",
-      "dependsOn": ["Bases de datos", "API FastAPI"],
-      "dependsOrder": "parallel"
+      "dependsOn": ["API FastAPI"],
+      "group": { "kind": "build", "isDefault": true }
     },
     {
       "label": "Bases de datos",
-      "detail": "Levanta db (5432) y db_test (5433) y espera a que acepten conexiones",
+      "detail": "Levanta PostgreSQL (5432) y espera a que acepte conexiones",
       "type": "shell",
-      "command": "docker compose up -d --wait",
+      "command": "docker compose up -d --wait db",
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": []
     },
     {
       "label": "API FastAPI",
+      "dependsOn": ["Migraciones"],
       "type": "shell",
       "command": "uv run python -m uvicorn app:app --app-dir src --reload --host 127.0.0.1 --port 8080",
       "options": { "cwd": "${workspaceFolder}" },
       "isBackground": true,
       "problemMatcher": []
     },
-    // {
-    //   "label": "Full Execute",
-    //   "dependsOn": ["Bases de datos", "Migraciones", "API FastAPI"],
-    //   "dependsOrder": "parallel"
-    // },
-    // {
-    //   "label": "Migraciones",
-    //   "detail": "alembic upgrade head",
-    //   "type": "shell",
-    //   "command": "uv run alembic upgrade head",
-    //   "options": { "cwd": "${workspaceFolder}" },
-    //   "problemMatcher": []
-    // }
+    {
+      "label": "Migraciones",
+      "dependsOn": ["Bases de datos"],
+      "detail": "Actualiza las tablas hasta la última revisión de Alembic",
+      "type": "shell",
+      "command": "uv run python -m alembic upgrade head",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
   ]
 }

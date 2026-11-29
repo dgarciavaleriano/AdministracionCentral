@@ -3,7 +3,7 @@ import datetime
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from storage.entities import Plan, User
+from storage.entities import Document, Plan, User
 
 
 def new_user(email="prueba@test.local", nif="12345678Z"):
@@ -47,3 +47,31 @@ def test_user_with_plan(db):
     db.flush()
 
     assert user.plan_id == plan.id
+
+
+@pytest.mark.parametrize("with_metadata", [False, True])
+def test_document_metadata_is_persisted(db, with_metadata):
+    user = new_user()
+    db.add(user)
+    db.flush()
+
+    metadata = {
+        "file_path": "data/boe.pdf",
+        "fecha_boe": "2026-11-29",
+        "tipo": "Resolucion",
+        "tamaño": "1024",
+        "estado": "Procesado",
+    } if with_metadata else {}
+    document = Document(
+        user_id=user.id, file_name="boe.pdf", file_content=b"contenido", **metadata
+    )
+    db.add(document)
+    db.flush()
+    db.refresh(document)
+
+    assert document.file_content == b"contenido"
+    assert document.file_path == metadata.get("file_path")
+    assert document.fecha_boe == metadata.get("fecha_boe")
+    assert document.tipo == metadata.get("tipo", "BOE")
+    assert document.tamaño == metadata.get("tamaño", "Desconocido")
+    assert document.estado == metadata.get("estado", "Pendiente")

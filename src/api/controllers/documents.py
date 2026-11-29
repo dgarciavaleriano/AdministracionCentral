@@ -6,7 +6,7 @@ from storage.entities.document import Document
 from fastapi import Depends
 from storage.connectors.db import get_db
 from sqlalchemy.orm import Session
-from src.services.boe_client import BOEClient
+from services.boe_client import BOEClient
 
 class DocumentsController:
     def __init__(self, db: Session = Depends(get_db)):
