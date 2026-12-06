@@ -10,6 +10,12 @@ class Settings(BaseSettings):
     # 127.0.0.1 y no localhost: en Windows, localhost tarda ~30 s en llegar a Docker.
     database_url: str = "postgresql+psycopg://app:app@127.0.0.1:5432/administracion"
 
+    # Base de datos vectorial (Chroma) para el RAG.
+    chroma_host: str = "127.0.0.1"
+    chroma_port: int = 8001
+    chroma_collection: str = "documentos"
+    embedding_model: str = "models/gemini-embedding-001"
+
     host: str = "localhost"
     port: int = 8080
     log_level: str = "INFO"
