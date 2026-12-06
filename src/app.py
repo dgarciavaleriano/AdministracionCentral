@@ -42,3 +42,6 @@ app.include_router(health.router, prefix="/health",
 
 app.include_router(documents.router, prefix="/documents",
                    tags=["documents"])
+
+app.include_router(chat.router, prefix="/chat",
+                   tags=["chat"])

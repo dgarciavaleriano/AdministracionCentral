@@ -1,6 +1,7 @@
 import json
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessageChunk
 from api.routers.chat import router, get_llm
 
 # No importamos main.py. Levantamos una aplicación FastAPI() efímera que monta únicamente el router de chat, evitando acoplar el test a la base de datos PostgreSQL.
@@ -8,17 +9,13 @@ app = FastAPI()
 app.include_router(router, prefix="/chat", tags=["Chat"])
 client = TestClient(app)
 
-class FakeChunk:
-    """Simula el objeto AIMessageChunk que emite LangChain."""
-    def __init__(self, content: str):
-        self.content = content
-
 class FakeLLM:
     """Doble de prueba (Stub) que reemplaza al RunnableWithFallbacks real."""
     async def astream(self, messages):
-        yield FakeChunk("Hola")
-        yield FakeChunk("")  # Chunk vacío para validar el filtro `if chunk.content:`
-        yield FakeChunk(" mundo")
+        yield AIMessageChunk(content="Hola")
+        yield AIMessageChunk(content="")  # Chunk vacío para validar el filtro `if chunk.text:`
+        # Gemini devuelve el contenido como lista de bloques, no como str.
+        yield AIMessageChunk(content=[{"type": "text", "text": " mundo", "extras": {"signature": "x"}}])
 
 def override_get_llm():
     return FakeLLM()
