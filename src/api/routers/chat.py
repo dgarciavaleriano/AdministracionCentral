@@ -26,8 +26,9 @@ async def sse_stream_generator(
     formatted_messages = [(m.role, m.content) for m in messages]
     
     async for chunk in llm.astream(formatted_messages):
-        if chunk.content:
-            payload = json.dumps({"text": chunk.content})
+        # Gemini devuelve `content` como lista de bloques; `.text` siempre es texto plano.
+        if chunk.text:
+            payload = json.dumps({"text": chunk.text})
             yield f"data: {payload}\n\n"
             
     yield "data: [DONE]\n\n"
