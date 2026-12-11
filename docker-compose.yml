@@ -23,6 +23,11 @@ services:
 
   api:
     build: .
+    # Las claves de los LLM y el resto de la configuración salen del .env, que no
+    # se sube a git. Lo que va en `environment` tiene prioridad sobre el .env.
+    env_file:
+      - path: .env
+        required: false
     environment:
       # Dentro de Docker la base se llama `db`, no 127.0.0.1.
       DATABASE_URL: postgresql+psycopg://app:app@db:5432/administracion
