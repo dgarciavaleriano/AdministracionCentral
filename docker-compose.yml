@@ -1,5 +1,5 @@
-# docker compose up -d --wait db    solo la base de datos (para trabajar en local)
-# docker compose up -d --wait       base de datos + API en contenedor
+# docker compose up -d --wait db chroma    solo las bases de datos (para trabajar en local)
+# docker compose up -d --wait              bases de datos + API en contenedor
 # docker compose down -v            parar y borrar los datos
 #
 # Las tablas las crean las migraciones. El contenedor de la API las aplica al
@@ -21,6 +21,22 @@ services:
       interval: 5s
       retries: 10
 
+  chroma:
+    image: chromadb/chroma:1.5.9
+    environment:
+      IS_PERSISTENT: "TRUE"
+      ANONYMIZED_TELEMETRY: "FALSE"
+    ports:
+      # 8001 en el host: el 8000 lo usa la UI (AdministracionCentral-UI).
+      - "8001:8000"
+    volumes:
+      - chroma_data:/data
+    healthcheck:
+      # La imagen no trae curl ni wget: se comprueba que el puerto acepta conexiones.
+      test: ["CMD-SHELL", "bash -c ': > /dev/tcp/127.0.0.1/8000'"]
+      interval: 5s
+      retries: 10
+
   api:
     build: .
     # Las claves de los LLM y el resto de la configuración salen del .env, que no
@@ -31,6 +47,8 @@ services:
     environment:
       # Dentro de Docker la base se llama `db`, no 127.0.0.1.
       DATABASE_URL: postgresql+psycopg://app:app@db:5432/administracion
+      CHROMA_HOST: chroma
+      CHROMA_PORT: 8000
       HOST: 0.0.0.0
       PORT: 8080
     ports:
@@ -38,6 +56,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      chroma:
+        condition: service_healthy
 
 volumes:
   postgres_data:
+  chroma_data:
