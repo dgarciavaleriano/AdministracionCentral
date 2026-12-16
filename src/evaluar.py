@@ -17,6 +17,8 @@ from datetime import date
 from pathlib import Path
 
 K = 5
+
+# La carpeta evaluacion/ está en la raíz del repo, al lado de src/.
 CARPETA = Path(__file__).parent.parent / "evaluacion"
 
 
@@ -55,9 +57,13 @@ def buscar(rag, pregunta):
     articulos = []
     distancias = []
     for fragmento, distancia in resultados:
-        articulos.append(fragmento.metadata.get("articulo"))
+        # "?" si el fragmento no lleva el metadato: así se ve en la tabla.
+        articulos.append(fragmento.metadata.get("articulo", "?"))
         distancias.append(distancia)
-    primera_distancia = distancias[0] if distancias else None
+
+    primera_distancia = None
+    if distancias:
+        primera_distancia = distancias[0]
     return articulos, primera_distancia, segundos
 
 
@@ -69,55 +75,60 @@ def main():
     preguntas = json.loads((CARPETA / "preguntas.json").read_text(encoding="utf-8"))
     rag = RAGEngine()
 
-    filas = []
+    recall_1 = []
+    recall_3 = []
+    recall_5 = []
+    rangos = []
     distancias_con_respuesta = []
     distancias_fuera_de_tema = []
     latencias = []
+    tabla = []  # una línea de la tabla por cada pregunta con respuesta
+
     for p in preguntas:
         articulos, distancia, segundos = buscar(rag, p["pregunta"])
         latencias.append(segundos)
+
+        # Las preguntas que la ley no responde solo sirven para comparar distancias.
         if not p["articulos"]:
             distancias_fuera_de_tema.append(distancia)
             continue
+
+        esperados = p["articulos"]
+        rr = rango_reciproco(esperados, articulos)
+        recall_1.append(recall_en_k(esperados, articulos, 1))
+        recall_3.append(recall_en_k(esperados, articulos, 3))
+        recall_5.append(recall_en_k(esperados, articulos, 5))
+        rangos.append(rr)
         distancias_con_respuesta.append(distancia)
-        filas.append({
-            "pregunta": p["pregunta"],
-            "esperados": p["articulos"],
-            "recuperados": articulos,
-            "recall_1": recall_en_k(p["articulos"], articulos, 1),
-            "recall_3": recall_en_k(p["articulos"], articulos, 3),
-            "recall_5": recall_en_k(p["articulos"], articulos, 5),
-            "rr": rango_reciproco(p["articulos"], articulos),
-        })
+        tabla.append(f"| {p['pregunta']} | {', '.join(esperados)} | {', '.join(articulos)} | {round(rr, 2)} |")
 
     if None in distancias_con_respuesta:
         print("Chroma no ha devuelto nada para alguna pregunta: ¿está cargada la ley?")
         return
 
+    hoy = date.today().strftime("%d-%m-%Y")
     lineas = [
-        f"# Resultados de la evaluación ({date.today():%d-%m-%Y})",
+        f"# Resultados de la evaluación ({hoy})",
         "",
-        f"{len(filas)} preguntas con respuesta y {len(distancias_fuera_de_tema)} fuera de tema, K = {K}.",
+        f"{len(tabla)} preguntas con respuesta y {len(distancias_fuera_de_tema)} fuera de tema, K = {K}.",
         "",
         "| Métrica | Valor |",
         "|---|---|",
-        f"| recall@1 | {media([f['recall_1'] for f in filas]):.2f} |",
-        f"| recall@3 | {media([f['recall_3'] for f in filas]):.2f} |",
-        f"| recall@5 | {media([f['recall_5'] for f in filas]):.2f} |",
-        f"| MRR | {media([f['rr'] for f in filas]):.2f} |",
-        f"| Distancia media del primer fragmento, preguntas con respuesta | {media(distancias_con_respuesta):.3f} |",
-        f"| Distancia media del primer fragmento, preguntas fuera de tema | {media(distancias_fuera_de_tema):.3f} |",
-        f"| Latencia media por búsqueda (s) | {media(latencias):.2f} |",
-        f"| Latencia máxima (s) | {max(latencias):.2f} |",
+        f"| recall@1 | {round(media(recall_1), 2)} |",
+        f"| recall@3 | {round(media(recall_3), 2)} |",
+        f"| recall@5 | {round(media(recall_5), 2)} |",
+        f"| MRR | {round(media(rangos), 2)} |",
+        f"| Distancia media del primer fragmento, preguntas con respuesta | {round(media(distancias_con_respuesta), 3)} |",
+        f"| Distancia media del primer fragmento, preguntas fuera de tema | {round(media(distancias_fuera_de_tema), 3)} |",
+        f"| Latencia media por búsqueda (s) | {round(media(latencias), 2)} |",
+        f"| Latencia máxima (s) | {round(max(latencias), 2)} |",
         "",
         "## Pregunta a pregunta",
         "",
         "| Pregunta | Esperado | Recuperados (en orden) | RR |",
         "|---|---|---|---|",
     ]
-    for f in filas:
-        recuperados = ", ".join(str(a) for a in f["recuperados"])
-        lineas.append(f"| {f['pregunta']} | {', '.join(f['esperados'])} | {recuperados} | {f['rr']:.2f} |")
+    lineas = lineas + tabla
 
     informe = "\n".join(lineas) + "\n"
     (CARPETA / "resultados.md").write_text(informe, encoding="utf-8")
