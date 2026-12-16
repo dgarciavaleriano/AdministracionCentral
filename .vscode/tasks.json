@@ -8,9 +8,9 @@
     },
     {
       "label": "Bases de datos",
-      "detail": "Levanta PostgreSQL (5432) y espera a que acepte conexiones",
+      "detail": "Levanta PostgreSQL (5432) y Chroma (8001) y espera a que acepten conexiones",
       "type": "shell",
-      "command": "docker compose up -d --wait db",
+      "command": "docker compose up -d --wait db chroma",
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": []
     },

@@ -18,7 +18,7 @@ Este repositorio es la API. El frontal está en [AdministracionCentral-UI](https
 **A mano:**
 
 ```powershell
-docker compose up -d --wait db           # PostgreSQL en el puerto 5432
+docker compose up -d --wait db chroma    # PostgreSQL (5432) y Chroma (8001)
 uv run python -m alembic upgrade head    # crea o actualiza las tablas
 uv run python src/main.py                # API en http://127.0.0.1:8080 (documentación en /docs)
 ```
