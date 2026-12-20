@@ -115,9 +115,9 @@ class BOEClient:
             for bloque in root.findall(".//bloque"):
                 bloque_id = bloque.get("id")
 
-                if bloque_id and bloque_id.startswith("a"):
+                if bloque_id and bloque_id.lower().startswith(("a", "da")):
                     nodo_url = bloque.find("url")
-
+    
                     if nodo_url is not None and nodo_url.text:
                         articulos.append(nodo_url.text.strip())
 

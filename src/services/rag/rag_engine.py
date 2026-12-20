@@ -84,7 +84,7 @@ class RAGEngine:
         )
 
         text_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=800,
+            chunk_size=600,
             chunk_overlap=100,
             add_start_index=True,
         )

@@ -19,6 +19,9 @@ def test_obtener_articulos_boe_success():
         <bloque id="c1">
             <url>https://boe.es/disposicion</url>
         </bloque>
+        <bloque id="dadecimoctava">
+            <url>https://boe.es/disposicion</url>
+        </bloque>
     </root>
     """
 
@@ -30,7 +33,8 @@ def test_obtener_articulos_boe_success():
 
     assert result == [
         "https://boe.es/articulo1",
-        "https://boe.es/articulo2"
+        "https://boe.es/articulo2",
+        "https://boe.es/disposicion"
     ]
 
 
