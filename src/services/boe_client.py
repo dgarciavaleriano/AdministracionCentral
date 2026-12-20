@@ -1,9 +1,10 @@
 import os
 import requests
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from xml.etree import ElementTree as ET
 import logging
+from bs4 import BeautifulSoup
 
 # Configuración básica de logging
 logger = logging.getLogger(__name__)
@@ -98,6 +99,94 @@ class BOEClient:
             if ruta:
                 rutas_descargadas.append(ruta)
         return rutas_descargadas
+
+
+
+    def obtener_articulos_boe(self) -> List[str]:
+        url = f"{self.BASE_URL}/legislacion-consolidada/id/BOE-A-2006-20764/texto/indice"
+
+        try:
+            response = self.session.get(url, timeout=self.timeout)
+            response.raise_for_status()
+
+            root = ET.fromstring(response.content)
+            articulos = []
+
+            for bloque in root.findall(".//bloque"):
+                bloque_id = bloque.get("id")
+
+                if bloque_id and bloque_id.startswith("a"):
+                    nodo_url = bloque.find("url")
+
+                    if nodo_url is not None and nodo_url.text:
+                        articulos.append(nodo_url.text.strip())
+
+            return articulos
+
+        except requests.RequestException as e:
+            logger.error(f"Error al obtener el índice del BOE en la url: {url}. Con el error: {e}")
+            return []
+
+        except ET.ParseError as e:
+            logger.error(f"Error al parsear XML del índice del BOE en la url: {url}. Con el error: {e}")
+            return []
+
+
+    def obtener_texto_articulo(self, url: str) -> Dict[str, Any] | None:
+        try:
+            response = self.session.get(
+                url,
+                timeout=self.timeout
+            )
+            response.raise_for_status()
+
+            root = ET.fromstring(response.content)
+
+            bloque = root.find(".//bloque")
+
+            if bloque is None:
+                return None
+
+            versiones = bloque.findall("version")
+
+            if not versiones:
+                return None
+
+            ultima_version = versiones[-1]
+
+            html = "".join(
+                ET.tostring(elemento, encoding="unicode")
+                for elemento in ultima_version
+            )
+
+            soup = BeautifulSoup(html, "html.parser")
+
+            texto = soup.get_text(
+                separator="\n",
+                strip=True
+            )
+
+            return {
+                "article_id": bloque.get("id"),
+                "law_id": ultima_version.get("id_norma"),
+                "publication_date": ultima_version.get(
+                    "fecha_publicacion"
+                ),
+                "validity_date": ultima_version.get(
+                    "fecha_vigencia"
+                ),
+                "title": bloque.get("titulo"),
+                "type": bloque.get("tipo"),
+                "text": texto
+            }
+
+        except requests.RequestException as e:
+            logger.error(f"Error al obtener articulo en la url: {url}. Con el error: {e}")
+            return None
+
+        except ET.ParseError as e:
+            logger.error(f"Error al parsear articulo en la url: {url}. Con el error: {e}")
+            return None
 
 
 # --- Ejemplo de uso ---

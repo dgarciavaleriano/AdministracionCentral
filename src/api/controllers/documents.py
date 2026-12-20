@@ -1,12 +1,15 @@
 import os
 import uuid
-from uvicorn import logging
+import logging
 from storage.crud.document_repository import DocumentRepository
 from storage.entities.document import Document
 from fastapi import Depends
 from storage.connectors.db import get_db
 from sqlalchemy.orm import Session
 from services.boe_client import BOEClient
+from services.rag.rag_engine import RAGEngine
+
+logger = logging.getLogger(__name__)
 
 class DocumentsController:
     def __init__(self, db: Session = Depends(get_db)):
@@ -64,3 +67,22 @@ class DocumentsController:
             return len(rutas_descargadas)
         except Exception as e:
             raise e
+
+    def sync_boe_articulos_legislacion(self) -> int:
+        """
+        Obtiene los articulos de la legislacion consolidada del BOE y los mete en el RAG.
+        """
+        procesados = 0
+        boe_client = BOEClient()
+        rag = RAGEngine()
+        articulos = boe_client.obtener_articulos_boe()
+        for url in articulos:
+            articulo = boe_client.obtener_texto_articulo(url)
+            if articulo:
+                chunks = rag.process_boe_articles(articulo)
+                if chunks > 0:
+                    logger.info(f"Artículo {articulo.get('article_id')} procesado y añadido al RAG con {chunks} chunks.")
+                else:
+                    logger.warning(f"Artículo {articulo.get('article_id')} no procesado. No se generaron chunks.")
+                procesados += chunks
+        return procesados
