@@ -87,108 +87,108 @@ def test_controller_get_documents_by_user_id():
     assert result == []
     mock_repo.get_by_user_id.assert_called_once_with(user_id)
 
-def test_controller_sync_boe_articulos_legislacion():
+def test_controller_sync_boe_articles_legislacion():
     with patch("api.controllers.documents.BOEClient") as mock_boe, \
          patch("api.controllers.documents.RAGEngine") as mock_rag:
 
         controller = DocumentsController(db=MagicMock())
 
-        mock_boe.return_value.obtener_articulos_boe.return_value = [
+        mock_boe.return_value.get_documents_boe.return_value = [
             "url1",
             "url2"
         ]
 
-        mock_boe.return_value.obtener_texto_articulo.side_effect = [
+        mock_boe.return_value.get_document_text.side_effect = [
             {"article_id": "a1"},
             {"article_id": "a2"}
         ]
 
         mock_rag.return_value.process_boe_articles.side_effect = [3, 2]
 
-        result = controller.sync_boe_articulos_legislacion()
+        result = controller.sync_articles_boe()
 
         assert result == 5
-        mock_boe.return_value.obtener_articulos_boe.assert_called_once()
-        assert mock_boe.return_value.obtener_texto_articulo.call_count == 2
+        mock_boe.return_value.get_documents_boe.assert_called_once()
+        assert mock_boe.return_value.get_document_text.call_count == 2
         assert mock_rag.return_value.process_boe_articles.call_count == 2
 
-def test_controller_sync_boe_articulos_legislacion_without_articles():
+def test_controller_sync_boe_articles_legislacion_without_articles():
     with patch("api.controllers.documents.BOEClient") as mock_boe, \
          patch("api.controllers.documents.RAGEngine") as mock_rag:
 
         controller = DocumentsController(db=MagicMock())
 
-        mock_boe.return_value.obtener_articulos_boe.return_value = []
+        mock_boe.return_value.get_documents_boe.return_value = []
 
-        result = controller.sync_boe_articulos_legislacion()
+        result = controller.sync_articles_boe()
 
         assert result == 0
-        mock_boe.return_value.obtener_articulos_boe.assert_called_once()
+        mock_boe.return_value.get_documents_boe.assert_called_once()
         mock_rag.return_value.process_boe_articles.assert_not_called()
 
-def test_controller_sync_boe_articulos_legislacion_article_not_found():
+def test_controller_sync_boe_articles_article_not_found():
     with patch("api.controllers.documents.BOEClient") as mock_boe, \
          patch("api.controllers.documents.RAGEngine") as mock_rag:
 
         controller = DocumentsController(db=MagicMock())
 
-        mock_boe.return_value.obtener_articulos_boe.return_value = [
+        mock_boe.return_value.get_documents_boe.return_value = [
             "url1",
             "url2"
         ]
 
-        mock_boe.return_value.obtener_texto_articulo.side_effect = [
+        mock_boe.return_value.get_document_text.side_effect = [
             None,
             {"article_id": "a2"}
         ]
 
         mock_rag.return_value.process_boe_articles.return_value = 2
 
-        result = controller.sync_boe_articulos_legislacion()
+        result = controller.sync_articles_boe()
 
         assert result == 2
-        assert mock_boe.return_value.obtener_texto_articulo.call_count == 2
+        assert mock_boe.return_value.get_document_text.call_count == 2
         mock_rag.return_value.process_boe_articles.assert_called_once()
 
-def test_controller_sync_boe_articulos_legislacion_without_chunks():
+def test_controller_sync_boe_articles_without_chunks():
     with patch("api.controllers.documents.BOEClient") as mock_boe, \
          patch("api.controllers.documents.RAGEngine") as mock_rag:
 
         controller = DocumentsController(db=MagicMock())
 
-        mock_boe.return_value.obtener_articulos_boe.return_value = ["url1"]
+        mock_boe.return_value.get_documents_boe.return_value = ["url1"]
 
-        mock_boe.return_value.obtener_texto_articulo.return_value = {
+        mock_boe.return_value.get_document_text.return_value = {
             "article_id": "a1"
         }
 
         mock_rag.return_value.process_boe_articles.return_value = 0
 
-        result = controller.sync_boe_articulos_legislacion()
+        result = controller.sync_articles_boe()
 
         assert result == 0
         mock_rag.return_value.process_boe_articles.assert_called_once()
 
-def test_controller_sync_boe_articulos_legislacion_processes_all_articles():
+def test_controller_sync_boe_articles_processes_all_articles():
     with patch("api.controllers.documents.BOEClient") as mock_boe, \
          patch("api.controllers.documents.RAGEngine") as mock_rag:
 
         controller = DocumentsController(db=MagicMock())
 
-        mock_boe.return_value.obtener_articulos_boe.return_value = [
+        mock_boe.return_value.get_documents_boe.return_value = [
             "url1",
             "url2",
             "url3"
         ]
 
-        mock_boe.return_value.obtener_texto_articulo.return_value = {
+        mock_boe.return_value.get_document_text.return_value = {
             "article_id": "a1"
         }
 
         mock_rag.return_value.process_boe_articles.return_value = 1
 
-        result = controller.sync_boe_articulos_legislacion()
+        result = controller.sync_articles_boe()
 
         assert result == 3
-        assert mock_boe.return_value.obtener_texto_articulo.call_count == 3
+        assert mock_boe.return_value.get_document_text.call_count == 3
         assert mock_rag.return_value.process_boe_articles.call_count == 3

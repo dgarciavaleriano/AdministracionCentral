@@ -4,7 +4,7 @@ import requests
 from services.boe_client import BOEClient
 
 
-def test_obtener_articulos_boe_success():
+def test_get_documents_boe_success():
     client = BOEClient()
     client.session = MagicMock()
 
@@ -29,7 +29,7 @@ def test_obtener_articulos_boe_success():
     response.content = xml.encode()
     client.session.get.return_value = response
 
-    result = client.obtener_articulos_boe()
+    result = client.get_documents_boe()
 
     assert result == [
         "https://boe.es/articulo1",
@@ -38,7 +38,7 @@ def test_obtener_articulos_boe_success():
     ]
 
 
-def test_obtener_articulos_boe_empty():
+def test_get_documents_boe_empty():
     client = BOEClient()
     client.session = MagicMock()
 
@@ -46,22 +46,22 @@ def test_obtener_articulos_boe_empty():
     response.content = b"<root></root>"
     client.session.get.return_value = response
 
-    result = client.obtener_articulos_boe()
+    result = client.get_documents_boe()
 
     assert result == []
 
 
-def test_obtener_articulos_boe_failure():
+def test_get_documents_boe_failure():
     client = BOEClient()
     client.session = MagicMock()
     client.session.get.side_effect = requests.RequestException("Connection error")
 
-    result = client.obtener_articulos_boe()
+    result = client.get_documents_boe()
 
     assert result == []
 
 
-def test_obtener_articulos_boe_invalid_xml():
+def test_get_documents_boe_invalid_xml():
     client = BOEClient()
     client.session = MagicMock()
 
@@ -69,12 +69,12 @@ def test_obtener_articulos_boe_invalid_xml():
     response.content = b"<root><bloque>"
     client.session.get.return_value = response
 
-    result = client.obtener_articulos_boe()
+    result = client.get_documents_boe()
 
     assert result == []
 
 
-def test_obtener_texto_articulo_success():
+def test_get_document_text_success():
     client = BOEClient()
     client.session = MagicMock()
 
@@ -94,7 +94,7 @@ def test_obtener_texto_articulo_success():
     response.content = xml.encode()
     client.session.get.return_value = response
 
-    result = client.obtener_texto_articulo("https://boe.es/articulo1")
+    result = client.get_document_text("https://boe.es/articulo1")
 
     assert result is not None
     assert result["article_id"] == "a1"
@@ -103,7 +103,7 @@ def test_obtener_texto_articulo_success():
     assert "Texto del artículo." in result["text"]
 
 
-def test_obtener_texto_articulo_last_version():
+def test_get_document_text_last_version():
     client = BOEClient()
     client.session = MagicMock()
 
@@ -124,14 +124,14 @@ def test_obtener_texto_articulo_last_version():
     response.content = xml.encode()
     client.session.get.return_value = response
 
-    result = client.obtener_texto_articulo("https://boe.es/articulo1")
+    result = client.get_document_text("https://boe.es/articulo1")
 
     assert result["law_id"] == "version2"
     assert "Texto actualizado." in result["text"]
     assert "Texto antiguo." not in result["text"]
 
 
-def test_obtener_texto_articulo_without_block():
+def test_get_document_text_without_block():
     client = BOEClient()
     client.session = MagicMock()
 
@@ -139,12 +139,12 @@ def test_obtener_texto_articulo_without_block():
     response.content = b"<root></root>"
     client.session.get.return_value = response
 
-    result = client.obtener_texto_articulo("https://boe.es/articulo1")
+    result = client.get_document_text("https://boe.es/articulo1")
 
     assert result is None
 
 
-def test_obtener_texto_articulo_without_versions():
+def test_get_document_text_without_versions():
     client = BOEClient()
     client.session = MagicMock()
 
@@ -152,16 +152,16 @@ def test_obtener_texto_articulo_without_versions():
     response.content = b'<root><bloque id="a1"/></root>'
     client.session.get.return_value = response
 
-    result = client.obtener_texto_articulo("https://boe.es/articulo1")
+    result = client.get_document_text("https://boe.es/articulo1")
 
     assert result is None
 
 
-def test_obtener_texto_articulo_failure():
+def test_get_document_text_failure():
     client = BOEClient()
     client.session = MagicMock()
     client.session.get.side_effect = requests.RequestException("Connection error")
 
-    result = client.obtener_texto_articulo("https://boe.es/articulo1")
+    result = client.get_document_text("https://boe.es/articulo1")
 
     assert result is None

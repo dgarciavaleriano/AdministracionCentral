@@ -68,16 +68,16 @@ class DocumentsController:
         except Exception as e:
             raise e
 
-    def sync_boe_articulos_legislacion(self) -> int:
+    def sync_articles_boe(self) -> int:
         """
         Obtiene los articulos de la legislacion consolidada del BOE y los mete en el RAG.
         """
         procesados = 0
         boe_client = BOEClient()
         rag = RAGEngine()
-        articulos = boe_client.obtener_articulos_boe()
+        articulos = boe_client.get_documents_boe()
         for url in articulos:
-            articulo = boe_client.obtener_texto_articulo(url)
+            articulo = boe_client.get_document_text(url)
             if articulo:
                 chunks = rag.process_boe_articles(articulo)
                 if chunks > 0:

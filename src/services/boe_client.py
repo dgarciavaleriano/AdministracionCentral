@@ -102,9 +102,10 @@ class BOEClient:
 
 
 
-    def obtener_articulos_boe(self) -> List[str]:
+    def get_documents_boe(self) -> List[str]:
         url = f"{self.BASE_URL}/legislacion-consolidada/id/BOE-A-2006-20764/texto/indice"
-
+        article = "a"
+        aditional_dispose = "da"
         try:
             response = self.session.get(url, timeout=self.timeout)
             response.raise_for_status()
@@ -115,7 +116,7 @@ class BOEClient:
             for bloque in root.findall(".//bloque"):
                 bloque_id = bloque.get("id")
 
-                if bloque_id and bloque_id.lower().startswith(("a", "da")):
+                if bloque_id and bloque_id.lower().startswith((article, aditional_dispose)):
                     nodo_url = bloque.find("url")
     
                     if nodo_url is not None and nodo_url.text:
@@ -132,7 +133,7 @@ class BOEClient:
             return []
 
 
-    def obtener_texto_articulo(self, url: str) -> Dict[str, Any] | None:
+    def get_document_text(self, url: str) -> Dict[str, Any] | None:
         try:
             response = self.session.get(
                 url,

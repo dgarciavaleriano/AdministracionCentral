@@ -92,7 +92,7 @@ def sync_boe_articles(db: Session = Depends(get_db), controller: DocumentsContro
     """
     Obtiene los artículos de la legislación consolidada del BOE y los añade al RAG.
     """
-    procesados = controller.sync_boe_articulos_legislacion()
+    procesados = controller.sync_articles_boe()
     if procesados == 0:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
