@@ -1,6 +1,7 @@
 import os
 import tempfile
 import chromadb
+from typing import Dict, Any, List
 from langchain_chroma import Chroma
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_core.documents import Document
@@ -60,6 +61,50 @@ class RAGEngine:
 
         # Indexar en el vector store
         self.vector_store.add_documents(splits)
+        return len(splits)
+
+    def process_boe_articles(self, article: Dict[str, Any]) -> int:
+        """
+        Procesa un artículo del BOE, se le aplica el chunking y se indexa en el vector store.
+        """
+
+        if not article or not article.get("text"):
+            return 0
+
+        document = Document(
+            page_content=article["text"],
+            metadata={
+                "article_id": article["article_id"],
+                "law_id": article["law_id"],
+                "publication_date": article.get("publication_date") or "",
+                "validity_date": article.get("validity_date") or "",
+                "title": article.get("title") or "",
+                "type": article.get("type") or "",
+            }
+        )
+
+        text_splitter = RecursiveCharacterTextSplitter(
+            chunk_size=600,
+            chunk_overlap=100,
+            add_start_index=True,
+        )
+
+        splits = text_splitter.split_documents([document])
+
+        if not splits:
+            return 0
+
+        ids = [
+            f"{article['article_id']}_{article['law_id']}_{i}"
+            for i in range(len(splits))
+        ]
+
+        self.vector_store._collection.upsert(
+            ids=ids,
+            documents=[doc.page_content for doc in splits],
+            metadatas=[doc.metadata for doc in splits]
+        )
+
         return len(splits)
 
     def retrieve(self, query: str, k: int = 3) -> str:

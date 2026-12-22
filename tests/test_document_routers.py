@@ -169,3 +169,20 @@ def test_route_get_documents_by_user(client, mock_controller):
     assert len(data) == 1
     assert data[0]["id"] == str(id)
     assert "file_content" not in data[0]  # el listado no trae el contenido de los ficheros
+
+def test_route_sync_boe_articles_success(client, mock_controller):
+    mock_controller.sync_articles_boe.return_value = 10
+
+    response = client.post("/documents/sync-boe-articles")
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    mock_controller.sync_articles_boe.assert_called_once()
+
+
+def test_route_sync_boe_articles_without_articles(client, mock_controller):
+    mock_controller.sync_articles_boe.return_value = 0
+
+    response = client.post("/documents/sync-boe-articles")
+
+    assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+    mock_controller.sync_articles_boe.assert_called_once()

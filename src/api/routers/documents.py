@@ -86,3 +86,15 @@ def sync_boe_endpoint(fecha: str, db: Session = Depends(get_db), controller: Doc
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error interno al sincronizar: {str(e)}")
+
+@router.post("/sync-boe-articles", status_code=status.HTTP_204_NO_CONTENT)
+def sync_boe_articles(db: Session = Depends(get_db), controller: DocumentsController = Depends()):
+    """
+    Obtiene los artículos de la legislación consolidada del BOE y los añade al RAG.
+    """
+    procesados = controller.sync_articles_boe()
+    if procesados == 0:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="No se pudieron sincronizar artículos."
+        )
